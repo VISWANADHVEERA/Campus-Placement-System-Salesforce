@@ -1,0 +1,193 @@
+<template>
+    <lightning-card title="Campus Placement System" icon-name="standard:education">
+        <div class="slds-m-around_medium">
+            <lightning-tabset>
+
+                <!-- ===== TAB 1: DASHBOARD ===== -->
+                <lightning-tab label="📊 Dashboard" value="dashboard">
+                    <div class="slds-m-top_medium">
+                        <!-- Metrics Cards -->
+                        <div class="slds-grid slds-gutters slds-m-bottom_medium slds-wrap">
+                            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-m-bottom_small">
+                                <div class="metric-card total">
+                                    <p class="metric-label">Total Applications</p>
+                                    <p class="metric-value">{totalApps}</p>
+                                </div>
+                            </div>
+                            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-m-bottom_small">
+                                <div class="metric-card offered">
+                                    <p class="metric-label">Offered / Placed</p>
+                                    <p class="metric-value">{offeredApps}</p>
+                                </div>
+                            </div>
+                            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-m-bottom_small">
+                                <div class="metric-card shortlisted">
+                                    <p class="metric-label">Shortlisted</p>
+                                    <p class="metric-value">{shortlistedApps}</p>
+                                </div>
+                            </div>
+                            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-m-bottom_small">
+                                <div class="metric-card withdrawn">
+                                    <p class="metric-label">Withdrawn</p>
+                                    <p class="metric-value">{withdrawnApps}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Applications Datatable -->
+                        <template if:true={data}>
+                            <div style="height: 380px;">
+                                <lightning-datatable
+                                    key-field="Id"
+                                    data={data}
+                                    columns={columns}
+                                    hide-checkbox-column>
+                                </lightning-datatable>
+                            </div>
+                        </template>
+                        <template if:true={error}>
+                            <div class="slds-text-color_error slds-m-top_medium">
+                                Error: {error.body.message}
+                            </div>
+                        </template>
+                    </div>
+                </lightning-tab>
+
+                <!-- ===== TAB 2: HR STUDENT SEARCH ===== -->
+                <lightning-tab label="🔍 HR Student Search" value="search">
+                    <div class="slds-m-top_medium">
+                        <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">
+                            Enter a student name or Application ID to fetch complete student details.
+                        </p>
+                        <div class="slds-grid slds-gutters slds-m-bottom_medium">
+                            <div class="slds-col slds-size_3-of-4">
+                                <lightning-input
+                                    label=""
+                                    placeholder="Search by Student Name or Application ID..."
+                                    value={searchTerm}
+                                    onchange={handleSearchChange}
+                                    type="search">
+                                </lightning-input>
+                            </div>
+                            <div class="slds-col slds-size_1-of-4 slds-align-bottom">
+                                <lightning-button
+                                    label="Search"
+                                    variant="brand"
+                                    onclick={handleSearch}
+                                    class="slds-m-top_xx-small">
+                                </lightning-button>
+                            </div>
+                        </div>
+
+                        <!-- Search Results -->
+                        <template if:true={searchResults}>
+                            <template for:each={searchResults} for:item="student">
+                                <div key={student.Id} class="student-card slds-m-bottom_medium">
+                                    <div class="slds-grid slds-gutters">
+                                        <div class="slds-col slds-size_1-of-2">
+                                            <p class="student-name">{student.Name}</p>
+                                            <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-m-top_small">
+                                                <tbody>
+                                                    <tr><td class="field-label">Application ID</td><td>{student.Application_ID__c}</td></tr>
+                                                    <tr><td class="field-label">Phone</td><td>{student.Phone_Number__c}</td></tr>
+                                                    <tr><td class="field-label">Course</td><td>{student.Course__c}</td></tr>
+                                                    <tr><td class="field-label">Branch</td><td>{student.Branch__c}</td></tr>
+                                                    <tr><td class="field-label">CGPA</td><td>{student.CGPA__c}</td></tr>
+                                                </tbody>
+                                            </table>
+                                            <template if:true={student.Resume_URL__c}>
+                                                <div class="slds-m-top_small">
+                                                    <a href={student.Resume_URL__c} target="_blank" class="resume-link">
+                                                        📄 Download Resume
+                                                    </a>
+                                                </div>
+                                            </template>
+                                        </div>
+                                        <div class="slds-col slds-size_1-of-2">
+                                            <p class="slds-text-title_caps slds-text-color_weak slds-m-bottom_x-small">Applications</p>
+                                            <template if:true={student.Applications__r}>
+                                                <template for:each={student.Applications__r} for:item="app">
+                                                    <div key={app.Id} class="app-pill">
+                                                        <span>{app.Name}</span>
+                                                        <span class="slds-m-left_x-small slds-text-color_weak">— {app.Placement_Drive__r.Name}</span>
+                                                        <span class="slds-badge slds-m-left_x-small">{app.Status__c}</span>
+                                                    </div>
+                                                </template>
+                                            </template>
+                                            <template if:false={student.Applications__r}>
+                                                <p class="slds-text-color_weak">No applications found.</p>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </template>
+                        <template if:true={noResults}>
+                            <div class="slds-align_absolute-center slds-m-top_large slds-text-color_weak">
+                                No students found for "<strong>{searchTerm}</strong>".
+                            </div>
+                        </template>
+                        <template if:true={searchError}>
+                            <div class="slds-text-color_error slds-m-top_medium">
+                                Error: {searchError.body.message}
+                            </div>
+                        </template>
+                    </div>
+                </lightning-tab>
+
+                <!-- ===== TAB 3: APPLY FOR PLACEMENT ===== -->
+                <lightning-tab label="📝 Apply for Placement" value="apply">
+                    <div class="slds-m-top_medium">
+                        <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">
+                            Fill in the details below to submit a new placement application.
+                        </p>
+                        <lightning-record-edit-form
+                            object-api-name="Application_c__c"
+                            onsuccess={handleApplySuccess}
+                            onerror={handleApplyError}>
+
+                            <lightning-messages></lightning-messages>
+
+                            <div class="slds-grid slds-gutters slds-wrap">
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                    <lightning-input-field field-name="Student__c"></lightning-input-field>
+                                </div>
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                    <lightning-input-field field-name="Placement_Drive__c"></lightning-input-field>
+                                </div>
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                    <lightning-input-field field-name="Phone_Number__c"></lightning-input-field>
+                                </div>
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                    <lightning-input-field field-name="CGPA__c"></lightning-input-field>
+                                </div>
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                    <lightning-input-field field-name="Course__c"></lightning-input-field>
+                                </div>
+                                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                    <lightning-input-field field-name="Branch__c"></lightning-input-field>
+                                </div>
+                                <div class="slds-col slds-size_1-of-1">
+                                    <lightning-input-field field-name="Resume_URL__c"></lightning-input-field>
+                                </div>
+                                <div class="slds-col slds-size_1-of-1">
+                                    <lightning-input-field field-name="Status__c"></lightning-input-field>
+                                </div>
+                            </div>
+
+                            <div class="slds-m-top_medium slds-align_absolute-center">
+                                <lightning-button
+                                    type="submit"
+                                    variant="brand"
+                                    label="Submit Application"
+                                    icon-name="utility:check">
+                                </lightning-button>
+                            </div>
+                        </lightning-record-edit-form>
+                    </div>
+                </lightning-tab>
+
+            </lightning-tabset>
+        </div>
+    </lightning-card>
+</template>
